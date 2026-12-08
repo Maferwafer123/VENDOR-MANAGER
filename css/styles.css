@@ -371,3 +371,30 @@ main.enter > :nth-child(n+4) { animation-delay:.14s; }
   .age, .trow .urgency { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+
+/* Calendar, onboarding, survey */
+.cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.cal-head h2 { margin:0; }
+.cal-head .next .icon { transform:rotate(180deg); }
+.cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:12px; }
+.cal-name { text-align:center; font-size:11px; font-weight:600; color:var(--muted); }
+.cal-day { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:48px; border-radius:12px; background:var(--wash); text-align:center; }
+.cal-day:hover { background:var(--tint); }
+.cal-day.today { box-shadow:inset 0 0 0 2px var(--blue); font-weight:700; }
+.dots { display:flex; gap:3px; height:7px; }
+.dots i { width:7px; height:7px; border-radius:50%; }
+i.Meeting { background:var(--blue); }
+i.Renewal { background:#d98b00; }
+i.Keys { background:#5a49b8; }
+i.Survey { background:#2b9d6c; }
+.notice { padding:12px 18px; border-radius:16px; background:var(--amberbg); color:var(--amber); font-weight:600; }
+.notice button { color:var(--navy); font-weight:700; text-decoration:underline; }
+.chip.warn { background:var(--amberbg); color:var(--amber); }
+.tick { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:14px; font-weight:400; cursor:pointer; }
+.tick input { width:17px; height:17px; flex:none; accent-color:var(--blue); }
+.q { margin:0 0 12px; padding:0; border:0; display:flex; flex-wrap:wrap; gap:0 18px; }
+.q legend { font-weight:600; font-size:14px; }
+.todos { margin:0 0 10px; padding:0; list-style:none; }
+progress { width:100%; height:12px; accent-color:var(--blue); }
+.ob-done { box-shadow:inset 4px 0 0 #2b9d6c; }
+.grid-form select, #critical { display:block; width:100%; margin-top:6px; padding:10px 14px; border:1.5px solid var(--line); border-radius:12px; background:#fff; font:inherit; font-weight:400; color:inherit; }

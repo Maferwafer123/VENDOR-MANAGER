@@ -1,4 +1,5 @@
 // All companies, people and amounts here are fictional.
+import { QUESTIONS } from './plan.js';
 export const today = new Date().toLocaleDateString('en-CA');
 const shift = (days) => {
   const d = new Date(`${today}T00:00:00Z`);
@@ -81,6 +82,29 @@ for (const t of tickets) {
 }
 
 const record = (id) => vendors.find((v) => v.id === id);
+
+const step = (owner, offset, status) => ({ owner, date: offset === null ? '' : shift(offset), status });
+const finished = (...offsets) => ({ steps: offsets.map((o) => step('Vendor manager', o, 'Done')), todos: [] });
+record('acm').onboarding = finished(-420, -400, -380, -350, -330);
+record('bet').onboarding = finished(-200, -190, -180, -170, -160);
+record('gam').onboarding = { steps: [step('Ana (Legal)', -30, 'Done'), step('Vendor manager', -18, 'Done'), step('Ana (Legal)', -6, 'Done'),
+  step('Diego (Engineering)', 9, 'In progress'), step('Laura (Operations)', 25, 'Not started')],
+  todos: [{ text: 'Confirm the support contacts for launch day', done: false }, { text: 'Agree the rollback plan', done: false }] };
+record('acm').survey = { sentAt: shift(-40), to: ['Laura (Operations)', 'Carlos (Finance)', 'Diego (Engineering)'],
+  questions: QUESTIONS.map((q) => ({ ...q })), answers: [
+    { by: 'Carlos (Finance)', values: [3, 3, 2, 5, 'Yes'], why: 'Hard to replace, but replies are slow.' },
+    { by: 'Diego (Engineering)', values: [4, 3, 3, 4, 'Yes'], why: 'The integration is solid.' }] };
+
+const meeting = (id, vendorId, offset, topics, invitees) =>
+  ({ id, vendorId, date: shift(offset), time: '10:00', topics, invitees, slots: [], requester: 'Vendor manager' });
+export const meetings = [
+  meeting('m-1', 'acm', -40, ['Monthly review'], ['Dana Ruiz']),
+  meeting('m-2', 'acm', 6, ['Card payments outage: root cause and fix date'], ['Dana Ruiz', 'Omar Lee']),
+  meeting('m-3', 'bet', -20, ['Quarterly check-in'], ['Lena Park']),
+];
+// People added to a reminder, by calendar event.
+export const notify = {};
+export const questions = QUESTIONS.map((q) => ({ ...q }));
 
 export const knowledge = [
   { vendorId: 'acm', question: 'When does the Acme contract expire?', keywords: ['acme', 'expire'], extra: ['contract', 'agreement'],

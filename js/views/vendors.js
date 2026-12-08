@@ -6,6 +6,10 @@ import { pendingTickets, upcomingDates } from '../logic.js';
 import { ticketRow, openTickets } from './tickets.js';
 import { vendorForm } from './vendor-form.js';
 import { documentsTab, wireDocuments } from './documents.js';
+import { onboardingTab, wireOnboarding } from './onboarding.js';
+import { renewalTab } from './renewal.js';
+import { feedbackTab, wireFeedback } from './feedback.js';
+import { stepsDone, STEPS } from '../plan.js';
 
 let showArchived = false;
 const daysTo = (date) => Math.round((new Date(date) - new Date(today)) / 86400000);
@@ -26,7 +30,8 @@ export function render(container, { vendorId, add, edit, tab } = {}) {
       const next = x.archived ? null : upcomingDates([x], today, 3650)[0];
       return `<button class="vcard ${x.archived ? 'archived' : ''}" data-id="${x.id}">
         <span class="vcard-top">${mark(x)}<span class="grow"><b>${esc(x.name)}</b><span class="muted">${x.archived ? 'Archived' : `Main contact: ${esc(x.contacts[0].name)}`}</span></span></span>
-        <span class="chips">${x.products.map((p) => `<span class="chip">${esc(p[0])}</span>`).join('')}</span>
+        <span class="chips">${x.products.map((p) => `<span class="chip">${esc(p[0])}</span>`).join('')}
+          ${stepsDone(x) < STEPS.length ? `<span class="chip warn">Onboarding ${stepsDone(x)}/${STEPS.length}</span>` : ''}</span>
         <span class="vcard-foot"><span class="${critical ? 'red' : ''}">${plural(open.length, 'open ticket')}${critical ? `, ${critical} critical` : ''}</span>
           ${next ? `<span class="muted">${next.kind} in ${plural(next.daysLeft, 'day')}</span>` : ''}</span></button>`;
     }).join('') || '<p class="empty">No active vendors.</p>'}</div>`;
@@ -55,6 +60,9 @@ function record(container, v, firstTab = 'Overview') {
       ${panel('Why we chose this vendor', `<p>${esc(v.whyChosen || 'Not filled in yet.')}</p>`)}`,
     Contacts: () => panel('Escalation path', `<ol class="path">${v.contacts.map(contactRow).join('')}</ol>`),
     Documents: () => documentsTab(v),
+    Onboarding: () => onboardingTab(v),
+    Renewal: () => renewalTab(v),
+    Feedback: () => feedbackTab(v),
     Tickets: () => panel('Pending tickets', `<div class="rows">${open.map(ticketRow).join('') || '<p class="empty">No pending tickets.</p>'}</div>`),
     Emails: () => panel('Recent emails', v.isNew ? '<p class="muted">No emails yet. Gmail connection comes in a later stage.</p>' : `<div class="mail">${person(v.contacts[0].name)}<p><b>${esc(v.contacts[0].name)}</b><br>Thanks, we are checking this and will confirm the next steps.</p></div>
       <p class="muted">Sample thread. Reading and replying with Gmail comes in a later stage.</p>`),
@@ -64,7 +72,7 @@ function record(container, v, firstTab = 'Overview') {
     <header class="record-head ${v.archived ? 'archived' : ''}">${mark(v, 'big')}<div class="grow"><h1>${esc(v.name)}</h1>
       <p class="muted">${v.archived ? 'Archived vendor. ' : ''}${esc(v.products.map((p) => p[0]).join(', '))}</p></div></header>
     <div class="record-actions">
-      ${v.archived ? '' : '<button class="primary" id="new-ticket">New ticket</button>'}
+      ${v.archived ? '' : `<button class="primary" id="new-ticket">New ticket</button><button class="secondary" id="new-meeting">${isManager() ? 'Schedule meeting' : 'Request meeting'}</button>`}
       ${isManager() ? `<button class="secondary" id="edit">Edit vendor</button><button class="secondary" id="archive">${v.archived ? 'Restore vendor' : 'Archive vendor'}</button>` : ''}</div>
     <div class="tabs" role="tablist">${Object.keys(tabs).map((name) => `<button role="tab" data-tab="${name}">${name}${name === 'Tickets' && open.length ? `<span class="count">${open.length}</span>` : ''}</button>`).join('')}</div>
     <div id="tab" role="tabpanel"></div>`;
@@ -74,12 +82,14 @@ function record(container, v, firstTab = 'Overview') {
     buttons.forEach((b) => b.setAttribute('aria-selected', b === button));
     body.innerHTML = `<div class="reveal">${tabs[button.dataset.tab]()}</div>`;
     openTickets(body);
-    if (button.dataset.tab === 'Documents') wireDocuments(body, v, () => show(button));
+    const wire = { Documents: wireDocuments, Onboarding: wireOnboarding, Feedback: wireFeedback }[button.dataset.tab];
+    wire?.(body, v, () => show(button));
   };
   buttons.forEach((b) => { b.onclick = () => show(b); });
   show(buttons.find((b) => b.dataset.tab === firstTab) || buttons[0]);
   container.querySelector('.back').onclick = () => go('vendors');
   container.querySelector('#new-ticket')?.addEventListener('click', () => go('ask', { report: true, vendorId: v.id }));
+  container.querySelector('#new-meeting')?.addEventListener('click', () => go('meeting', { vendorId: v.id }));
   container.querySelector('#edit')?.addEventListener('click', () => go('vendors', { vendorId: v.id, edit: true }));
   container.querySelector('#archive')?.addEventListener('click', () => {
     v.archived = !v.archived;

@@ -1,5 +1,6 @@
 // Keeps demo changes in this browser only. Nothing is sent anywhere.
-import { vendors, tickets } from './data.js';
+import { vendors, tickets, meetings, notify, questions } from './data.js';
+import { newOnboarding } from './plan.js';
 
 const KEY = 'vendor-manager-demo-v1';
 let role = 'requester';
@@ -13,7 +14,7 @@ export const isManager = () => role === 'manager';
 export const activeVendors = () => vendors.filter((v) => !v.archived);
 
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ role, name, vendors, tickets })); } catch { /* storage blocked: keep working in memory */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ role, name, vendors, tickets, meetings, notify, questions })); } catch { /* storage blocked: keep working in memory */ }
 }
 
 export function load() {
@@ -21,7 +22,18 @@ export function load() {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (!Array.isArray(saved?.vendors) || !Array.isArray(saved?.tickets)) return;
     const samples = new Map(tickets.map((t) => [t.code, t]));
+    const sampleVendors = new Map(vendors.map((v) => [v.id, v]));
     vendors.splice(0, vendors.length, ...saved.vendors);
+    // Vendors saved before onboarding and surveys existed.
+    vendors.forEach((v) => {
+      const sample = sampleVendors.get(v.id);
+      const same = sample?.name === v.name;
+      v.onboarding ||= same ? sample.onboarding : newOnboarding();
+      if (same && !('survey' in v) && sample.survey) v.survey = sample.survey;
+    });
+    if (Array.isArray(saved.meetings)) meetings.splice(0, meetings.length, ...saved.meetings);
+    if (Array.isArray(saved.questions)) questions.splice(0, questions.length, ...saved.questions);
+    Object.assign(notify, saved.notify);
     tickets.splice(0, tickets.length, ...saved.tickets);
     role = saved.role === 'manager' ? 'manager' : 'requester';
     if (REQUESTERS.includes(saved.name)) name = saved.name;

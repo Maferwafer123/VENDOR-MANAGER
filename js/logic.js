@@ -1,3 +1,5 @@
+import { newOnboarding } from './plan.js';
+
 const DAY = 86400000;
 const toDate = (iso) => new Date(`${iso}T00:00:00Z`);
 const toIso = (date) => date.toISOString().slice(0, 10);
@@ -149,7 +151,7 @@ export function saveVendor(fields, vendors, existing = null) {
   return {
     errors,
     vendor: {
-      documents: [], archived: false, isNew: true, ...existing,
+      documents: [], archived: false, isNew: true, onboarding: newOnboarding(), ...existing,
       id: existing?.id || prefix.toLowerCase(), prefix,
       name: f('name'), whyChosen: f('whyChosen'), fees: f('fees'), sla: f('sla'),
       renewal: f('renewal'), noticeBy: f('noticeBy'), keys: { last: existing?.keys.last || '', next: f('nextKeys') },
