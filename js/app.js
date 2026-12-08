@@ -12,6 +12,9 @@ const views = { ask, vendors: vendorsView, cases, meeting };
 export function go(view, params = {}) {
   const container = document.getElementById('app');
   container.innerHTML = '';
+  // Entrance motion only when the screen changes, not on every filter change.
+  container.classList.toggle('enter', document.body.dataset.view !== view);
+  document.body.dataset.view = view;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   views[view].render(container, params);
   window.scrollTo(0, 0);
