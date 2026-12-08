@@ -1,4 +1,5 @@
 import { icon } from './ui.js';
+import { load, isManager, setRole, reset } from './store.js';
 import * as home from './views/home.js';
 import * as ask from './views/ask.js';
 import * as vendorsView from './views/vendors.js';
@@ -26,5 +27,29 @@ export function go(view, params = {}) {
   if (changed || params.vendorId || params.add) window.scrollTo(0, 0);
 }
 
+// Demo login: it only switches the view. It protects nothing, so it asks for no password.
+function drawWho() {
+  const who = document.querySelector('.who');
+  who.innerHTML = `<span class="who-role">View as <b>${isManager() ? 'Vendor manager' : 'Requester'}</b></span>
+    <button id="switch-role">${isManager() ? 'Log out' : 'Log in as manager'}</button>
+    <button id="reset">Reset demo</button>`;
+  const change = (role) => { setRole(role); drawWho(); go(document.body.dataset.view === 'meeting' ? 'ask' : document.body.dataset.view); };
+  who.querySelector('#switch-role').onclick = () => {
+    if (isManager()) { change('requester'); return; }
+    const dialog = document.getElementById('login');
+    dialog.innerHTML = `<img src="assets/logo.svg" alt="" width="52" height="52"><h2 id="login-title">Vendor manager login</h2>
+      <p class="muted">Demo only: no password. The real product will ask for your company account.</p>
+      <div class="row"><button class="primary" id="enter">Enter as vendor manager</button><button class="secondary" id="cancel">Cancel</button></div>`;
+    dialog.querySelector('#enter').onclick = () => { dialog.close(); change('manager'); };
+    dialog.querySelector('#cancel').onclick = () => dialog.close();
+    dialog.showModal();
+  };
+  who.querySelector('#reset').onclick = () => {
+    if (window.confirm('Delete your demo changes and bring back the sample data?')) reset();
+  };
+}
+
 document.querySelectorAll('.side [data-view]').forEach((b) => { b.onclick = () => go(b.dataset.view); });
+load();
+drawWho();
 go('home');

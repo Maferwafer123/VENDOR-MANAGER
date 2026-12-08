@@ -122,29 +122,49 @@ export function upcomingDates(vendors, today, days = 60) {
     .sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
-export function newVendor(fields, vendors) {
+const EMAIL = /^\S+@\S+\.\S+$/;
+const clean = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
+
+// Creates a vendor record, or updates `existing` keeping its code, documents and state.
+export function saveVendor(fields, vendors, existing = null) {
   const f = (key) => (fields[key] || '').trim();
+  const contacts = (fields.contacts || []).map(clean).filter((c) => c.name || c.email || c.phone);
+  const products = (fields.products || []).map((p) => p.map((x) => x.trim())).filter((p) => p.some(Boolean));
   const errors = [];
   if (!f('name')) errors.push('Add the vendor name.');
-  else if (vendors.some((v) => v.name.toLowerCase() === f('name').toLowerCase())) errors.push('This vendor is already registered.');
-  if (!f('contactName')) errors.push('Add the main contact.');
-  if (!/^\S+@\S+\.\S+$/.test(f('contactEmail'))) errors.push('Add a valid contact email.');
-  if (!f('product')) errors.push('Add at least one product.');
-  if (!f('purpose')) errors.push('Say what the product is used for.');
+  else if (vendors.some((v) => v.id !== existing?.id && v.name.toLowerCase() === f('name').toLowerCase())) errors.push('This vendor is already registered.');
+  if (!contacts.length) errors.push('Add at least one contact.');
+  else if (contacts.some((c) => !c.name || !EMAIL.test(c.email))) errors.push('Every contact needs a name and a valid email.');
+  if (!products.length) errors.push('Add at least one product.');
+  else if (products.some((p) => !p[0] || !p[2])) errors.push('Every product needs a name and a purpose.');
   if (f('noticeBy') && f('renewal') && f('noticeBy') > f('renewal')) errors.push('The notice date must be before the renewal date.');
   if (errors.length) return { errors, vendor: null };
 
-  const base = f('name').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'VEN';
-  let prefix = base;
-  for (let n = 2; vendors.some((v) => v.prefix === prefix); n += 1) prefix = `${base}${n}`;
+  let prefix = existing?.prefix;
+  if (!prefix) {
+    const base = f('name').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'VEN';
+    prefix = base;
+    for (let n = 2; vendors.some((v) => v.prefix === prefix); n += 1) prefix = `${base}${n}`;
+  }
   return {
     errors,
     vendor: {
-      id: prefix.toLowerCase(), prefix, name: f('name'), whyChosen: f('whyChosen'), fees: f('fees'),
-      renewal: f('renewal'), noticeBy: f('noticeBy'), sla: f('sla'), keys: { last: '', next: f('nextKeys') },
-      contacts: [['Main contact', f('contactName'), f('contactEmail')]],
-      products: [[f('product'), f('version'), f('purpose'), f('clients')]],
-      documents: fields.documents || [], guides: [], isNew: true,
+      documents: [], archived: false, isNew: true, ...existing,
+      id: existing?.id || prefix.toLowerCase(), prefix,
+      name: f('name'), whyChosen: f('whyChosen'), fees: f('fees'), sla: f('sla'),
+      renewal: f('renewal'), noticeBy: f('noticeBy'), keys: { last: existing?.keys.last || '', next: f('nextKeys') },
+      contacts: contacts.map((c) => ({ ...c, level: c.level || 'Contact' })), products,
     },
   };
+}
+
+// Contacts set up for this urgency; the first one if nobody is.
+export function recipients(vendor, urgency) {
+  const chosen = vendor.contacts.filter((c) => c.urgencies.includes(urgency));
+  return chosen.length ? chosen : vendor.contacts.slice(0, 1);
+}
+
+export function safeUrl(text) {
+  const url = (text || '').trim();
+  return /^https?:\/\/\S+$/i.test(url) ? url : '';
 }

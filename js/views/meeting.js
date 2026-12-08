@@ -1,6 +1,7 @@
 import { go } from '../app.js';
 import { esc, icon, dropdown, segmented, wireControls } from '../ui.js';
-import { vendors, today } from '../data.js';
+import { today } from '../data.js';
+import { activeVendors } from '../store.js';
 import { validateMeetingRequest, URGENCIES } from '../logic.js';
 
 export function render(container, { topics = '' } = {}) {
@@ -8,7 +9,7 @@ export function render(container, { topics = '' } = {}) {
   container.innerHTML = `<button class="back">${icon('back')}Back</button>
     <header class="page-head"><h1>Request a meeting</h1></header><form class="panel">
     <label class="switch"><input type="checkbox" id="notByEmail"><span></span>This can't be resolved by email</label>
-    <div class="fields">${dropdown('vendor', 'Vendor', vendors.map((v) => [v.id, v.name]), '', 'Choose a vendor')}</div>
+    <div class="fields">${dropdown('vendor', 'Vendor', activeVendors().map((v) => [v.id, v.name]), '', 'Choose a vendor')}</div>
     <label for="topics">What do you want to discuss?</label><textarea id="topics">${esc(topics)}</textarea>
     <p class="label">Urgency</p>${segmented('urgency', 'Urgency', URGENCIES.map((u) => [u, u]), 'Medium')}
     <p class="label">Time slots: 3 to 5, on at least 3 different days</p>
@@ -25,7 +26,7 @@ export function render(container, { topics = '' } = {}) {
       const [date, time] = row.querySelectorAll('input');
       return { date: date.value, time: time.value };
     });
-    const vendor = vendors.find((v) => v.id === value('vendor'));
+    const vendor = activeVendors().find((v) => v.id === value('vendor'));
     const errors = validateMeetingRequest({ topics: value('topics'), urgency: value('urgency'), timezone: value('timezone'),
       notByEmail: form.querySelector('#notByEmail').checked, slots }, today);
     if (!vendor) errors.unshift('Choose a vendor.');

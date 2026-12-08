@@ -3,6 +3,7 @@ import { esc, mark, plural, shortDate } from '../ui.js';
 import { vendors, tickets, today } from '../data.js';
 import { periodRange, pendingTickets, resolvedTickets, daysWaiting, upcomingDates, STATUSES } from '../logic.js';
 import { ticketRow, openTickets } from './tickets.js';
+import { activeVendors } from '../store.js';
 
 const WHO = ['Vendor', 'Vendor manager', 'Requester'];
 
@@ -12,7 +13,7 @@ export function render(container) {
   const longest = [...pending].sort((a, b) => daysWaiting(b, today) - daysWaiting(a, today));
   const attention = [...new Set([...critical, ...longest])].slice(0, 4);
   const resolved = resolvedTickets(tickets, periodRange('month', today)).length;
-  const dates = upcomingDates(vendors, today, 60);
+  const dates = upcomingDates(activeVendors(), today, 60);
   const groups = WHO.map((label, i) => ({ label, n: pending.filter((t) => t.status === STATUSES[i]).length }));
 
   container.innerHTML = `<header class="page-head"><h1>${critical.length ? `${plural(critical.length, 'critical ticket')} open` : 'No critical tickets'}</h1>

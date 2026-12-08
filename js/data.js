@@ -6,26 +6,38 @@ const shift = (days) => {
   return d.toISOString().slice(0, 10);
 };
 
+const person = (level, name, email, phone, urgencies, meetings = true, title = '') =>
+  ({ level, name, title, email, phone, urgencies, meetings });
+const doc = (category, name, direction = 'received', link = '') => ({ name, category, direction, link });
+const ALL = ['Low', 'Medium', 'Critical'];
+
 export const vendors = [
   { id: 'acm', prefix: 'ACM', name: 'Acme Payments', whyChosen: 'Only option that covered card processing and fraud checks in one integration.',
     fees: 'USD 0.25 per transaction + USD 500 monthly platform fee.', renewal: shift(95), noticeBy: shift(35),
     sla: '99.9% uptime. Critical issues answered within 4 hours.', keys: { last: shift(-75), next: shift(15) },
-    contacts: [['Main contact', 'Dana Ruiz', 'dana@acme.example'], ['Second level', 'Omar Lee', 'omar@acme.example'], ['Key account manager', 'Priya Shah', 'priya@acme.example'], ['KAM manager', 'Sam Ortiz', 'sam@acme.example'], ['Support', 'Support desk', 'support@acme.example']],
+    contacts: [person('Main contact', 'Dana Ruiz', 'dana@acme.example', '+1 555 0101', ['Medium', 'Critical']),
+      person('Second level', 'Omar Lee', 'omar@acme.example', '+1 555 0102', ['Critical']),
+      person('Key account manager', 'Priya Shah', 'priya@acme.example', '+1 555 0103', ['Critical']),
+      person('KAM manager', 'Sam Ortiz', 'sam@acme.example', '+1 555 0104', [], false),
+      person('Support', 'Support desk', 'support@acme.example', '', ALL, false)],
     products: [['Card processing', 'v3', 'Collect loan repayments', 'Client A, Client B'], ['Fraud screening', 'v1', 'Block risky payments', 'Client A']],
-    documents: ['NDA', 'Master Services Agreement', 'Order form', 'Amendment 1', 'SOC 2 report', 'Security questionnaire (sent by us)'],
-    guides: ['API reference v3', 'Sandbox setup', 'How to download the settlement report'] },
+    documents: [doc('NDA', 'NDA'), doc('Contracts', 'Master Services Agreement'), doc('Contracts', 'Order form'), doc('Contracts', 'Amendment 1'),
+      doc('Security and compliance', 'SOC 2 report'), doc('Security and compliance', 'Security questionnaire', 'sent'),
+      doc('Technical integration', 'API reference v3'), doc('Technical integration', 'Sandbox setup'), doc('Reports and guides', 'How to download the settlement report')] },
   { id: 'bet', prefix: 'BET', name: 'Beta Sign', whyChosen: 'Simple e-signature with the audit trail Legal asked for.',
     fees: 'USD 1.10 per signed envelope.', renewal: shift(200), noticeBy: shift(170), sla: '99.5% uptime. Replies within 1 business day.',
     keys: { last: shift(-20), next: shift(160) },
-    contacts: [['Main contact', 'Lena Park', 'lena@beta.example'], ['Support', 'Help desk', 'help@beta.example']],
+    contacts: [person('Main contact', 'Lena Park', 'lena@beta.example', '+1 555 0201', ['Medium', 'Critical']),
+      person('Support', 'Help desk', 'help@beta.example', '', ALL, false)],
     products: [['E-signature', 'v2', 'Sign internal contracts', '']],
-    documents: ['NDA', 'Order form', 'SOC 2 report'], guides: ['Embedding guide', 'How to export signed documents'] },
+    documents: [doc('NDA', 'NDA'), doc('Contracts', 'Order form'), doc('Security and compliance', 'SOC 2 report'),
+      doc('Technical integration', 'Embedding guide'), doc('Reports and guides', 'How to export signed documents')] },
   { id: 'gam', prefix: 'GAM', name: 'Gamma Verify', whyChosen: 'Best coverage for identity documents in the countries we need.',
     fees: 'USD 0.80 per verification.', renewal: shift(45), noticeBy: shift(15), sla: '99.5% uptime.',
     keys: { last: shift(-10), next: shift(80) },
-    contacts: [['Main contact', 'Noah Kim', 'noah@gamma.example']],
+    contacts: [person('Main contact', 'Noah Kim', 'noah@gamma.example', '+1 555 0301', ALL)],
     products: [['Identity check', 'v4', 'Verify new borrowers', 'Client B']],
-    documents: ['NDA', 'Master Services Agreement'], guides: ['API quickstart'] },
+    documents: [doc('NDA', 'NDA'), doc('Contracts', 'Master Services Agreement'), doc('Technical integration', 'API quickstart')] },
 ];
 
 const ticket = (code, vendorId, title, type, urgency, status, requester, age, waiting, resolved, hours, states, more = []) => ({
@@ -49,14 +61,16 @@ export const tickets = [
   ticket('GAM-0003', 'gam', 'Sandbox access for a new developer', 'Integration', 'Low', DONE, 'Diego (Engineering)', 25, 22, 21, 8, ['answered']),
 ];
 
+const record = (id) => vendors.find((v) => v.id === id);
+
 export const knowledge = [
   { vendorId: 'acm', question: 'When does the Acme contract expire?', keywords: ['acme', 'expire'], extra: ['contract', 'agreement'],
-    answer: `The Acme Payments agreement renews on ${vendors[0].renewal}. Notice is due by ${vendors[0].noticeBy}.`,
+    get answer() { return `The Acme Payments agreement renews on ${record('acm').renewal || 'a date not on file'}. Notice is due by ${record('acm').noticeBy || 'a date not on file'}.`; },
     source: 'Master Services Agreement, section 9 (Term)', excerpt: 'The Agreement renews for one-year terms unless either party gives sixty days written notice.' },
   { vendorId: 'acm', question: 'What are the Acme fees?', keywords: ['acme', 'fee'], extra: ['monthly', 'cost', 'transaction'],
-    answer: vendors[0].fees, source: 'Order form, Pricing table', excerpt: 'Platform fee: USD 500 per month. Processing: USD 0.25 per transaction.' },
+    get answer() { return record('acm').fees || 'The fees are not filled in.'; }, source: 'Order form, Pricing table', excerpt: 'Platform fee: USD 500 per month. Processing: USD 0.25 per transaction.' },
   { vendorId: 'bet', question: 'How much does Beta charge?', keywords: ['beta', 'charge'], extra: ['envelope', 'fee'],
-    answer: vendors[1].fees, source: 'Order form, Pricing', excerpt: 'Each completed envelope is billed at USD 1.10.' },
+    get answer() { return record('bet').fees || 'The fees are not filled in.'; }, source: 'Order form, Pricing', excerpt: 'Each completed envelope is billed at USD 1.10.' },
   { vendorId: 'acm', question: 'Where is the Acme integration documentation?', keywords: ['acme', 'documentation'], extra: ['integration', 'api'],
     answer: 'API reference v3 and the Sandbox setup guide are in the Acme record.', source: 'Email from Dana Ruiz: "Your integration documents"', excerpt: 'Attached are the API reference v3 and the sandbox setup steps.' },
 ];

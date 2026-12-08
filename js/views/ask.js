@@ -1,7 +1,8 @@
 import { go } from '../app.js';
 import { esc, icon, dropdown, segmented, wireControls } from '../ui.js';
 import { vendors, tickets, knowledge, today } from '../data.js';
-import { findAnswer, toPoints, nextTicketCode, URGENCIES, STATUSES } from '../logic.js';
+import { activeVendors, save } from '../store.js';
+import { findAnswer, recipients, toPoints, nextTicketCode, URGENCIES, STATUSES } from '../logic.js';
 
 const TYPES = ['Outage', 'Integration', 'Reporting', 'Billing', 'Security / keys', 'Contract', 'Other'];
 const pairs = (items) => items.map((x) => [x, x]);
@@ -44,7 +45,7 @@ export function render(container, { question = '', report, vendorId = '' } = {})
 function escalate(result, text, isReport, vendorId = '') {
   result.innerHTML = `<form class="panel"><h2>${isReport ? 'Report an issue' : 'Escalate your question'}</h2>
     <div class="fields">
-      ${dropdown('vendor', 'Vendor', vendors.map((v) => [v.id, v.name]), vendorId, 'Choose a vendor')}
+      ${dropdown('vendor', 'Vendor', activeVendors().map((v) => [v.id, v.name]), vendorId, 'Choose a vendor')}
       ${dropdown('type', 'Type', pairs(TYPES), isReport ? 'Outage' : 'Other')}
       ${isReport ? '' : dropdown('to', 'Send to', [['vendor', 'The vendor'], ['about', 'Vendor manager (it is about the vendor)']], 'vendor')}
     </div>
@@ -59,12 +60,13 @@ function escalate(result, text, isReport, vendorId = '') {
   form.onsubmit = (e) => {
     e.preventDefault();
     const value = (id) => form.querySelector(`#${id}`)?.value;
-    const vendor = vendors.find((v) => v.id === value('vendor'));
+    const vendor = activeVendors().find((v) => v.id === value('vendor'));
     const points = toPoints(value('text'));
     const errors = [!vendor && 'Choose a vendor.', !points.length && 'Write at least one question or fact.'].filter(Boolean);
     if (errors.length) { preview.innerHTML = `<p class="errors">${errors.join(' ')}</p>`; return; }
     preview.innerHTML = `<div class="reveal"><h3>Is this what you mean? Edit any line.</h3>
       <ol class="draft">${points.map((p, i) => `<li><input class="point" aria-label="Point ${i + 1}" value="${esc(p)}"></li>`).join('')}</ol>
+      <p class="muted">${value('to') === 'about' ? 'Goes to the vendor manager.' : `Goes to ${esc(recipients(vendor, value('urgency')).map((c) => `${c.name} (${c.level})`).join(', '))}, copying the vendor manager.`}</p>
       <button type="button" class="primary" id="send">${icon('send')}Approve and send</button></div>`;
     preview.querySelector('#send').onclick = () => {
       const lines = [...preview.querySelectorAll('.point')].map((i) => i.value.trim()).filter(Boolean);
@@ -77,6 +79,7 @@ function escalate(result, text, isReport, vendorId = '') {
         createdAt: today, waitingSince: today, resolvedAt: null, responseHours: null,
         points: lines.map((line) => ({ text: line, state: 'pending' })),
       });
+      save();
       result.innerHTML = `<section class="panel done-card"><span class="done-tick">${icon('check')}</span>
         <h2>Ticket ${code} created</h2><p>${about ? 'It goes to the vendor manager.' : `It goes to ${esc(vendor.name)}, copying the vendor manager.`}</p>
         <p class="muted">Demo only: no email was sent.</p><button class="secondary" id="see">See ticket</button></section>`;
