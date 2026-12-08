@@ -47,3 +47,8 @@ test('needs three different days', () =>
   assert.equal(validateMeetingRequest({...ok, slots: ok.slots.map(s => ({...s, date:'2026-12-14'}))}, '2026-12-08').length, 1));
 test('needs topics', () => assert.equal(validateMeetingRequest({...ok, topics:'  '}, '2026-12-08').length, 1));
 test('rejects past dates', () => assert.equal(validateMeetingRequest(ok, '2026-12-20').length, 1));
+test('a longer word is not the keyword', () => {
+  const fees = [{keywords:['acme','fee'], answer:'f'}];
+  assert.equal(findAnswer('Acme feedback?', fees), null);
+  assert.equal(findAnswer('What are the Acme fees?', fees).answer, 'f');
+});

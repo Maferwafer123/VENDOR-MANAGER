@@ -71,6 +71,9 @@ const FILLER = new Set(('a an the is are was does do did when what which who how
   'of for to with in on at it its this that can could i you they their there s and or ' +
   'much will be has have get find me my please').split(' '));
 
+// Whole words only (plus plural), so "feedback" never counts as "fee".
+const same = (word, term) => word === term || word === `${term}s`;
+
 // Answers only when every meaningful word of the question is covered by the entry.
 export function findAnswer(question, knowledge) {
   const words = question.toLowerCase().match(/[a-z0-9]+/g) || [];
@@ -78,8 +81,8 @@ export function findAnswer(question, knowledge) {
   if (!meaningful.length) return null;
   return knowledge.find((entry) => {
     const terms = [...entry.keywords, ...(entry.extra || [])];
-    return entry.keywords.every((k) => meaningful.some((w) => w.startsWith(k))) &&
-      meaningful.every((w) => terms.some((k) => w.startsWith(k)));
+    return entry.keywords.every((k) => meaningful.some((w) => same(w, k))) &&
+      meaningful.every((w) => terms.some((k) => same(w, k)));
   }) || null;
 }
 

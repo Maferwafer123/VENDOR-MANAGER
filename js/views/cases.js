@@ -53,10 +53,10 @@ const statusIn = (t) => (t.resolvedAt ? 'Resolved' : t.status);
 const waiting = (t) => (t.resolvedAt ? `resolved ${t.resolvedAt}` : `${daysWaiting(t, today)} ${daysWaiting(t, today) === 1 ? 'day' : 'days'} waiting`);
 
 function list(target, items) {
-  target.innerHTML = `<div class="card scroll"><table><tr><th>Ticket</th><th>Name</th><th>Urgency</th><th>Requester</th><th>Time</th></tr>
+  target.innerHTML = `<div class="card scroll"><table><tr><th>Ticket</th><th>Name</th><th>Urgency</th><th>Status</th><th>Requester</th><th>Time</th></tr>
     ${items.map((t) => `<tr><td><button class="link" data-code="${t.code}">${t.code}</button></td><td>${esc(t.title)}</td>
-      <td><span class="tag ${t.urgency}">${t.urgency}</span></td><td>${esc(t.requester)}</td><td>${waiting(t)}</td></tr>`).join('')
-      || '<tr><td colspan="5">No cases.</td></tr>'}</table></div>`;
+      <td><span class="tag ${t.urgency}">${t.urgency}</span></td><td>${statusIn(t)}</td><td>${esc(t.requester)}</td><td>${waiting(t)}</td></tr>`).join('')
+      || '<tr><td colspan="6">No cases.</td></tr>'}</table></div>`;
   open(target);
   target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
