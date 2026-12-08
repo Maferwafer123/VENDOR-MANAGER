@@ -6,7 +6,7 @@ import { findAnswer, toPoints, nextTicketCode, URGENCIES, STATUSES } from '../lo
 const TYPES = ['Outage', 'Integration', 'Reporting', 'Billing', 'Security / keys', 'Contract', 'Other'];
 const pairs = (items) => items.map((x) => [x, x]);
 
-export function render(container, { question = '' } = {}) {
+export function render(container, { question = '', report, vendorId = '' } = {}) {
   container.innerHTML = `<div class="hero"><h1>Ask anything about our vendors</h1>
       <p>Every answer comes with its source. No source, no answer.</p>
       <form id="ask" class="askbar">${icon('search')}<input id="q" aria-label="Your question" placeholder="When does the Acme contract expire?" value="${esc(question)}"><button class="primary">Ask</button></form>
@@ -33,12 +33,18 @@ export function render(container, { question = '' } = {}) {
   container.querySelector('#ask').onsubmit = (e) => { e.preventDefault(); answer(); };
   container.querySelectorAll('.try').forEach((b) => { b.onclick = () => { input.value = b.textContent; answer(); }; });
   container.querySelector('#report').onclick = () => escalate(result, '', true);
+  if (report) {
+    escalate(result, '', true, vendorId);
+    result.querySelector('h2').textContent = 'New ticket';
+    // After the router has reset the scroll position.
+    setTimeout(() => result.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
 }
 
-function escalate(result, text, isReport) {
+function escalate(result, text, isReport, vendorId = '') {
   result.innerHTML = `<form class="panel"><h2>${isReport ? 'Report an issue' : 'Escalate your question'}</h2>
     <div class="fields">
-      ${dropdown('vendor', 'Vendor', vendors.map((v) => [v.id, v.name]), '', 'Choose a vendor')}
+      ${dropdown('vendor', 'Vendor', vendors.map((v) => [v.id, v.name]), vendorId, 'Choose a vendor')}
       ${dropdown('type', 'Type', pairs(TYPES), isReport ? 'Outage' : 'Other')}
       ${isReport ? '' : dropdown('to', 'Send to', [['vendor', 'The vendor'], ['about', 'Vendor manager (it is about the vendor)']], 'vendor')}
     </div>

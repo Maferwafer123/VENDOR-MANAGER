@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {periodRange, pendingTickets, resolvedTickets, daysWaiting, vendorSummary,
-  findAnswer, toPoints, nextTicketCode, validateMeetingRequest, upcomingDates} from '../js/logic.js';
+  findAnswer, toPoints, nextTicketCode, validateMeetingRequest, upcomingDates, newVendor} from '../js/logic.js';
 
 const t = (o) => ({vendorId:'acm', urgency:'Low', status:'Pending vendor response',
   createdAt:'2026-11-01', waitingSince:'2026-11-08', resolvedAt:null, responseHours:null, ...o});
@@ -58,4 +58,19 @@ test('upcoming dates: only within the window, soonest first', () => {
     {id:'b', name:'B', noticeBy:'2026-12-01', renewal:'2027-01-07', keys:{next:'2027-12-01'}}];
   assert.deepEqual(upcomingDates(v, '2026-12-08', 30).map((d) => [d.vendorId, d.kind, d.daysLeft]),
     [['a','Key rotation',0], ['a','Notice deadline',12], ['b','Renewal',30]]);
+});
+
+const form = {name:'Delta Cloud', contactName:'Mia Soto', contactEmail:'mia@delta.example', product:'Hosting', purpose:'Run the app'};
+test('new vendor needs name, contact, product and purpose', () =>
+  assert.equal(newVendor({}, []).errors.length, 5));
+test('new vendor builds a record with a unique ticket prefix', () => {
+  const { vendor, errors } = newVendor(form, [{name:'Delta Bank', prefix:'DEL'}]);
+  assert.deepEqual(errors, []);
+  assert.equal(vendor.prefix, 'DEL2');
+  assert.deepEqual(vendor.products, [['Hosting', '', 'Run the app', '']]);
+  assert.deepEqual(vendor.contacts, [['Main contact', 'Mia Soto', 'mia@delta.example']]);
+});
+test('new vendor rejects a repeated name and a notice date after renewal', () => {
+  const { errors } = newVendor({...form, renewal:'2027-01-01', noticeBy:'2027-02-01'}, [{name:'delta cloud', prefix:'DEL'}]);
+  assert.equal(errors.length, 2);
 });

@@ -30,7 +30,7 @@ export const person = (name) =>
 export const urgency = (level) => `<span class="urgency ${level}">${level}</span>`;
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const shortDate = (iso) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  !iso ? '—' : new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 // Dropdown and segmented control keep their value in a hidden input, so forms read `.value` as usual.
 export function dropdown(id, label, options, selected = '', placeholder = 'Choose') {

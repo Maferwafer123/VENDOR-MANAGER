@@ -23,7 +23,7 @@ export function go(view, params = {}) {
     else b.removeAttribute('aria-current');
   });
   views[view].render(container, params);
-  if (changed) window.scrollTo(0, 0);
+  if (changed || params.vendorId || params.add) window.scrollTo(0, 0);
 }
 
 document.querySelectorAll('.side [data-view]').forEach((b) => { b.onclick = () => go(b.dataset.view); });

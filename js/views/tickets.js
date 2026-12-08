@@ -24,8 +24,9 @@ export function render(container, { code, view } = {}) {
   const scope = { vendorId: filters.vendorId, ...range };
   const shown = [...pendingTickets(tickets, scope).sort(byWait), ...resolvedTickets(tickets, scope)];
 
-  container.innerHTML = `<header class="page-head"><h1>Tickets</h1>
-    <p>Pending tickets always show. The period (${shortDate(range.from)} to ${shortDate(range.to)}) applies to resolved tickets and response time.</p></header>
+  container.innerHTML = `<header class="page-head head-row"><div><h1>Tickets</h1>
+    <p>Pending tickets always show. The period (${shortDate(range.from)} to ${shortDate(range.to)}) applies to resolved tickets and response time.</p></div>
+    <button class="primary" id="new-ticket">New ticket</button></header>
     <div class="toolbar">
       ${dropdown('vendorId', 'Vendor', [['', 'All vendors'], ...vendors.map((v) => [v.id, v.name])], filters.vendorId)}
       ${dropdown('period', 'Period', [['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['custom', 'Custom']], filters.period)}
@@ -35,6 +36,7 @@ export function render(container, { code, view } = {}) {
     </div><div id="body"></div>`;
   const apply = (id, value) => { filters[id] = value; setTimeout(() => go('tickets'), id === 'view' ? 220 : 0); };
   wireControls(container, apply);
+  container.querySelector('#new-ticket').onclick = () => go('ask', { report: true, vendorId: filters.vendorId });
   container.querySelectorAll('input[type=date]').forEach((el) => { el.onchange = () => apply(el.id, el.value); });
 
   const body = container.querySelector('#body');
