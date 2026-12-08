@@ -1,0 +1,108 @@
+const DAY = 86400000;
+const toDate = (iso) => new Date(`${iso}T00:00:00Z`);
+const toIso = (date) => date.toISOString().slice(0, 10);
+
+export const URGENCIES = ['Low', 'Medium', 'Critical'];
+export const STATUSES = [
+  'Pending vendor response',
+  'Pending vendor manager review',
+  'Pending requester review',
+  'Resolved',
+];
+
+export function periodRange(period, today, custom = {}) {
+  if (period === 'custom') {
+    const [from, to] = [custom.from || today, custom.to || today].sort();
+    return { from, to };
+  }
+  const d = toDate(today);
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth();
+  if (period === 'week') {
+    const monday = d.getTime() - ((d.getUTCDay() + 6) % 7) * DAY;
+    return { from: toIso(new Date(monday)), to: toIso(new Date(monday + 6 * DAY)) };
+  }
+  if (period === 'year') return { from: `${year}-01-01`, to: `${year}-12-31` };
+  return {
+    from: toIso(new Date(Date.UTC(year, month, 1))),
+    to: toIso(new Date(Date.UTC(year, month + 1, 0))),
+  };
+}
+
+const ofVendor = (vendorId) => (t) => !vendorId || t.vendorId === vendorId;
+
+// Pending work is never hidden by the period filter.
+export function pendingTickets(tickets, { vendorId } = {}) {
+  return tickets.filter(ofVendor(vendorId)).filter((t) => !t.resolvedAt);
+}
+
+export function resolvedTickets(tickets, { vendorId, from, to }) {
+  return tickets
+    .filter(ofVendor(vendorId))
+    .filter((t) => t.resolvedAt && t.resolvedAt >= from && t.resolvedAt <= to);
+}
+
+export function daysWaiting(ticket, today) {
+  return Math.max(0, Math.round((toDate(today) - toDate(ticket.waitingSince)) / DAY));
+}
+
+export function vendorSummary(vendors, tickets, range, today) {
+  return vendors.map(({ id, name }) => {
+    const pending = pendingTickets(tickets, { vendorId: id });
+    const answered = tickets.filter(
+      (t) => t.vendorId === id && t.responseHours !== null &&
+        t.createdAt >= range.from && t.createdAt <= range.to,
+    );
+    return {
+      vendorId: id,
+      name,
+      pending: pending.length,
+      criticalPending: pending.filter((t) => t.urgency === 'Critical').length,
+      oldestWaitingDays: pending.length ? Math.max(...pending.map((t) => daysWaiting(t, today))) : null,
+      avgResponseHours: answered.length
+        ? Math.round(answered.reduce((sum, t) => sum + t.responseHours, 0) / answered.length)
+        : null,
+      resolved: resolvedTickets(tickets, { vendorId: id, ...range }).length,
+    };
+  });
+}
+
+const FILLER = new Set(('a an the is are was does do did when what which who how why where our we us ' +
+  'of for to with in on at it its this that can could i you they their there s and or ' +
+  'much will be has have get find me my please').split(' '));
+
+// Answers only when every meaningful word of the question is covered by the entry.
+export function findAnswer(question, knowledge) {
+  const words = question.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const meaningful = words.filter((w) => !FILLER.has(w));
+  if (!meaningful.length) return null;
+  return knowledge.find((entry) => {
+    const terms = [...entry.keywords, ...(entry.extra || [])];
+    return entry.keywords.every((k) => meaningful.some((w) => w.startsWith(k))) &&
+      meaningful.every((w) => terms.some((k) => w.startsWith(k)));
+  }) || null;
+}
+
+export function toPoints(text) {
+  return text.split(/\n+|(?<=[?.])\s+/).map((p) => p.trim()).filter(Boolean);
+}
+
+export function nextTicketCode(vendor, tickets) {
+  const numbers = tickets
+    .filter((t) => t.code?.startsWith(`${vendor.prefix}-`))
+    .map((t) => Number(t.code.split('-')[1]));
+  return `${vendor.prefix}-${String(Math.max(0, ...numbers) + 1).padStart(4, '0')}`;
+}
+
+export function validateMeetingRequest(form, today) {
+  const errors = [];
+  const slots = form.slots.filter((s) => s.date && s.time);
+  if (!form.notByEmail) errors.push("Confirm that this can't be resolved by email.");
+  if (!form.topics.trim()) errors.push('Tell us what you want to discuss.');
+  if (!URGENCIES.includes(form.urgency)) errors.push('Choose an urgency level.');
+  if (!form.timezone.trim()) errors.push('Add your time zone.');
+  if (slots.length < 3 || slots.length > 5) errors.push('Offer between 3 and 5 time slots.');
+  else if (new Set(slots.map((s) => s.date)).size < 3) errors.push('Use at least 3 different days.');
+  if (today && slots.some((s) => s.date <= today)) errors.push('All slots must be on a future date.');
+  return errors;
+}
