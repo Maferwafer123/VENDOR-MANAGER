@@ -4,6 +4,8 @@ One place to manage the vendors a company depends on: their records, questions a
 
 This is a personal project and an interactive mockup. **All companies, people and amounts are fictional.**
 
+**Live demo:** https://vendormanager.vercel.app
+
 ## What you can try
 
 - **Ask:** get an answer with its evidence, or escalate it as a ticket.
