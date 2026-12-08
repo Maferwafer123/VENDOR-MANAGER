@@ -1,7 +1,7 @@
 import { go } from '../app.js';
 import { esc, icon, dropdown, segmented, wireControls } from '../ui.js';
 import { vendors, tickets, knowledge, today } from '../data.js';
-import { activeVendors, save } from '../store.js';
+import { activeVendors, actor, save } from '../store.js';
 import { findAnswer, recipients, toPoints, nextTicketCode, URGENCIES, STATUSES } from '../logic.js';
 
 const TYPES = ['Outage', 'Integration', 'Reporting', 'Billing', 'Security / keys', 'Contract', 'Other'];
@@ -75,7 +75,8 @@ function escalate(result, text, isReport, vendorId = '') {
       const code = nextTicketCode(vendor, tickets);
       tickets.push({
         code, vendorId: vendor.id, title: lines[0], type: value('type'),
-        urgency: value('urgency'), status: STATUSES[about ? 1 : 0], requester: 'You (demo)',
+        urgency: value('urgency'), status: STATUSES[about ? 1 : 0], requester: actor().name, about,
+        messages: [{ type: about ? 'question' : 'sent', by: actor().name, at: today, text: lines.map((line, i) => `${i + 1}. ${line}`).join('\n') }],
         createdAt: today, waitingSince: today, resolvedAt: null, responseHours: null,
         points: lines.map((line) => ({ text: line, state: 'pending' })),
       });

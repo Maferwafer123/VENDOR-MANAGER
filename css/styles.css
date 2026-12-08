@@ -50,6 +50,7 @@ nav button[aria-current] { background:linear-gradient(100deg,#0a66c2,#3d93e6); c
 .demo { margin:0 6px; font-size:12px; color:#a9bedb; }
 .who { margin-top:auto; display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:18px; background:rgba(255,255,255,.08); font-size:13px; color:#c9d8ee; }
 .who b { display:block; color:#fff; }
+.who select { width:100%; min-width:0; padding:6px 10px; border:0; border-radius:99px; background:#fff; color:var(--navy); font:inherit; }
 .who button { padding:7px 12px; border-radius:99px; text-align:center; color:#fff; background:rgba(255,255,255,.14); font-weight:600; }
 .who button:hover { background:rgba(255,255,255,.26); }
 .who #reset { background:none; font-weight:400; color:#a9bedb; }
@@ -216,6 +217,39 @@ dialog#drawer::backdrop { background:rgba(11,37,69,.42); backdrop-filter:blur(2p
 .facts dt { font-size:12px; color:var(--muted); }
 .facts dd { margin:2px 0 0; font-weight:500; }
 
+/* Ticket workflow */
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.step { margin-top:16px; padding:16px; border-radius:18px; background:linear-gradient(135deg,#e3effd,#eef0fd); }
+.step h3 { margin:0 0 10px; }
+.step textarea, .step input:not([type=radio]) { width:100%; margin-bottom:10px; min-height:0; }
+.step textarea { min-height:74px; }
+.step p:last-child { margin-bottom:0; }
+.demo-step { background:none; border:2px dashed #b4c9e6; }
+.drawer-body > .errors { margin-top:12px; }
+.errors[hidden] { display:none; }
+.points select { max-width:150px; padding:5px 8px; border:1.5px solid var(--line); border-radius:99px; background:#fff; color:inherit; font:inherit; font-size:12px; }
+.thread { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px; }
+.msg { max-width:92%; padding:11px 14px; border-radius:18px 18px 18px 6px; background:var(--wash); animation:rise var(--reveal) both; }
+.msg p { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+.msg-head { display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; margin-bottom:4px !important; font-size:12px; color:var(--muted); }
+.msg-head b { color:var(--ink); }
+.msg-head time { margin-left:auto; }
+.msg.sent, .msg.to-requester, .msg.question { align-self:flex-end; background:var(--tint); border-radius:18px 18px 6px 18px; }
+.msg.note { background:var(--amberbg); }
+.msg.proposed { align-self:flex-end; background:#fff; border:2px dashed var(--blue); }
+.msg.rejected, .msg.auto { opacity:.6; background:#eceff3; }
+.msg.closed { align-self:center; background:var(--greenbg); border-radius:18px; }
+.composer { margin-top:14px; }
+.composer .filters { margin-bottom:8px; }
+.composer textarea { min-height:78px; margin-bottom:8px; }
+.stars { display:flex; flex-direction:row-reverse; justify-content:flex-end; margin:0 0 10px; padding:0; border:0; }
+.stars input { position:absolute; opacity:0; }
+.stars label { margin:0; padding:0 3px; font-size:34px; line-height:1; cursor:pointer; color:#b6c5da; transition:color var(--fast), transform var(--smooth); }
+.stars label:hover { transform:scale(1.15); }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color:#e8a317; }
+.stars input:focus-visible + label { outline:3px solid var(--sky); border-radius:8px; }
+.stars-read { color:#c78a0c; letter-spacing:2px; }
+
 /* Vendors */
 .vendor-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
 .vcard { display:flex; flex-direction:column; gap:16px; padding:20px; border-radius:18px; background:#fff; box-shadow:0 1px 2px rgba(11,37,69,.1); }
@@ -329,6 +363,7 @@ main.enter > :nth-child(n+4) { animation-delay:.14s; }
   .demo { order:4; width:100%; text-align:center; }
   .who { order:2; margin:0; padding:0; background:none; flex-direction:row; align-items:center; }
   .who-role, .who #reset { display:none; }
+  .who select { max-width:104px; font-size:12px; }
   .who button { font-size:12px; }
   main, body[data-view=ask] main, body[data-view=meeting] main { margin:0 auto; padding-top:22px; }
   .two { grid-template-columns:minmax(0,1fr); }

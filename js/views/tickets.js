@@ -1,6 +1,7 @@
 import { go } from '../app.js';
-import { esc, icon, mark, person, urgency, plural, shortDate, dropdown, segmented, wireControls } from '../ui.js';
+import { esc, mark, person, urgency, plural, shortDate, dropdown, segmented, wireControls } from '../ui.js';
 import { vendors, tickets, today } from '../data.js';
+import { openDrawer } from './ticket-drawer.js';
 import { periodRange, pendingTickets, resolvedTickets, daysWaiting, vendorSummary, STATUSES } from '../logic.js';
 
 const filters = { vendorId: '', period: 'month', view: 'board', from: '', to: '' };
@@ -15,7 +16,7 @@ export const ticketRow = (t) => `<button class="trow" data-code="${t.code}">${ma
   ${urgency(t.urgency)}<span class="age">${waiting(t)}</span></button>`;
 
 export function openTickets(root) {
-  root.querySelectorAll('[data-code]').forEach((b) => { b.onclick = () => drawer(tickets.find((t) => t.code === b.dataset.code)); });
+  root.querySelectorAll('[data-code]').forEach((b) => { b.onclick = () => openDrawer(tickets.find((t) => t.code === b.dataset.code)); });
 }
 
 export function render(container, { code, view } = {}) {
@@ -42,7 +43,7 @@ export function render(container, { code, view } = {}) {
   const body = container.querySelector('#body');
   if (filters.view === 'board') board(body, shown);
   else compare(body, shown, range);
-  if (code) drawer(tickets.find((t) => t.code === code));
+  if (code) openDrawer(tickets.find((t) => t.code === code));
 }
 
 function board(body, shown) {
@@ -52,11 +53,15 @@ function board(body, shown) {
       ${items.map((t) => `<button class="tcard" data-code="${t.code}">
         <span class="tcard-top">${mark(vendorOf(t), 'small')}<span class="muted">${t.code}</span>${urgency(t.urgency)}</span>
         <b>${esc(t.title)}</b>
+        ${t.messages.some((m) => m.type === 'proposed') ? '<span class="chip">Reply waiting approval</span>' : ''}
+        ${t.rating ? `<span class="stars-read" aria-label="${t.rating.stars} of 5 stars">${'★'.repeat(t.rating.stars)}${'☆'.repeat(5 - t.rating.stars)}</span>` : ''}
         <span class="tcard-foot">${person(t.requester)}<span class="muted">${waiting(t)}</span></span></button>`).join('')
         || '<p class="empty">Nothing here.</p>'}</section>`;
   }).join('')}</div>`;
   openTickets(body);
 }
+
+const rating = (rated) => (rated.length ? `${(rated.reduce((sum, t) => sum + t.rating.stars, 0) / rated.length).toFixed(1)}★` : '—');
 
 function compare(body, shown, range) {
   const rows = vendorSummary(vendors, tickets, range, today).filter((r) => !filters.vendorId || r.vendorId === filters.vendorId);
@@ -74,6 +79,7 @@ function compare(body, shown, range) {
         ${num(r.resolved, r.vendorId, 'resolved', 'Resolved')}
         <div class="metric static"><b>${r.oldestWaitingDays === null ? '—' : `${r.oldestWaitingDays}d`}</b><span>Oldest waiting</span></div>
         <div class="metric static"><b>${r.avgResponseHours === null ? '—' : `${r.avgResponseHours}h`}</b><span>Avg. response</span></div>
+        <div class="metric static"><b>${rating(shown.filter((t) => t.vendorId === r.vendorId && t.rating))}</b><span>Rating</span></div>
       </div></section>`).join('')}</div>
     <div id="list"></div>
     <section class="panel"><h2>Tickets by type</h2>
@@ -95,26 +101,4 @@ function compare(body, shown, range) {
       list.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
   });
-}
-
-const STATE = { answered: ['check', 'Answered'], partial: ['half', 'Partly answered'], pending: ['clock', 'No answer yet'] };
-
-function drawer(t) {
-  const panel = document.getElementById('drawer');
-  const step = STATUSES.indexOf(statusIn(t));
-  const vendor = vendorOf(t);
-  panel.innerHTML = `<div class="drawer-body"><div class="drawer-head">${mark(vendor)}<div class="grow"><span class="muted">${t.code}, ${esc(vendor.name)}</span><h2>${esc(t.title)}</h2></div>
-      <button class="icon-button" id="close" aria-label="Close">${icon('close')}</button></div>
-    <p class="meta">${urgency(t.urgency)}<span class="chip">${esc(t.type)}</span><span class="chip">${waiting(t)}</span></p>
-    <ol class="chain" aria-label="Status">${STATUSES.map((s, i) => `<li class="${i < step || step === 3 ? 'past' : ''}${i === step ? ' now' : ''}" ${i === step ? 'aria-current="step"' : ''}>
-      <span class="link">${i < step || step === 3 ? icon('check') : ''}</span>${SHORT[i]}</li>`).join('')}</ol>
-    <p class="now-text">${statusIn(t)}</p>
-    <h3>Points</h3>
-    <ul class="points">${t.points.map((p) => `<li class="${p.state}">${icon(STATE[p.state][0])}<span class="grow">${esc(p.text)}</span><span class="state">${STATE[p.state][1]}</span></li>`).join('')}</ul>
-    <h3>Dates</h3>
-    <dl class="facts"><div><dt>Opened</dt><dd>${shortDate(t.createdAt)} by ${esc(t.requester)}</dd></div>
-      ${t.resolvedAt ? `<div><dt>Resolved</dt><dd>${shortDate(t.resolvedAt)}</dd></div>` : `<div><dt>Waiting since</dt><dd>${shortDate(t.waitingSince)}</dd></div>`}</dl></div>`;
-  panel.querySelector('#close').onclick = () => panel.close();
-  panel.onclick = (e) => { if (e.target === panel) panel.close(); };
-  panel.showModal();
 }

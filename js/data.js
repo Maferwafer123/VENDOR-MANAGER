@@ -61,6 +61,25 @@ export const tickets = [
   ticket('GAM-0003', 'gam', 'Sandbox access for a new developer', 'Integration', 'Low', DONE, 'Diego (Engineering)', 25, 22, 21, 8, ['answered']),
 ];
 
+// Sample conversations and ratings.
+const REPLIES = {
+  'ACM-0042': 'We confirm card payments are failing for some banks. We are still looking into the cause.',
+  'ACM-0051': 'The next rotation is scheduled with your team. Old keys stay valid for a short overlap.',
+  'ACM-0029': 'The extra line is the monthly platform fee from your order form.',
+  'BET-0015': 'You can add a second signer from the template settings.',
+};
+const RATINGS = { 'ACM-0008': [3, 'Solved, but it took several reminders.'], 'BET-0012': [5, 'Quick and clear.'] };
+for (const t of tickets) {
+  const say = (type, by, text, at) => t.messages.push({ type, by, text, at });
+  t.messages = [];
+  say('sent', t.requester, t.points.map((p, i) => `${i + 1}. ${p.text}`).join('\n'), t.createdAt);
+  if (REPLIES[t.code]) say('vendor', 'Vendor', REPLIES[t.code], t.status === V ? t.createdAt : t.waitingSince);
+  if (t.code === 'ACM-0042') say('sent', 'Vendor manager', 'Point 2 is only partly answered and point 3 has no answer. Can you share a date?', t.waitingSince);
+  if (t.status === R) say('to-requester', 'Vendor manager', `Please check the answer and tell us if you are OK to close ${t.code}.`, t.waitingSince);
+  if (t.resolvedAt) say('closed', t.requester, 'Confirmed and closed.', t.resolvedAt);
+  if (RATINGS[t.code]) t.rating = { stars: RATINGS[t.code][0], comment: RATINGS[t.code][1], shared: false };
+}
+
 const record = (id) => vendors.find((v) => v.id === id);
 
 export const knowledge = [

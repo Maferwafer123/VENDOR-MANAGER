@@ -1,5 +1,5 @@
 import { icon } from './ui.js';
-import { load, isManager, setRole, reset } from './store.js';
+import { load, isManager, setRole, setName, actor, REQUESTERS, reset } from './store.js';
 import * as home from './views/home.js';
 import * as ask from './views/ask.js';
 import * as vendorsView from './views/vendors.js';
@@ -11,7 +11,16 @@ const nav = document.querySelector('nav');
 nav.innerHTML = [['home', 'Home'], ['ask', 'Ask'], ['vendors', 'Vendors'], ['tickets', 'Tickets']]
   .map(([view, label]) => `<button data-view="${view}">${icon(view)}<span>${label}</span></button>`).join('');
 
+let current = { view: 'home', params: {} };
+
+// Redraws the screen after something changed in the ticket panel.
+export function refresh() {
+  const { view, params } = current;
+  go(view, { ...params, code: undefined, report: undefined, tab: view === 'vendors' && params.vendorId ? 'Tickets' : undefined });
+}
+
 export function go(view, params = {}) {
+  current = { view, params };
   const container = document.getElementById('app');
   const changed = document.body.dataset.view !== view;
   document.getElementById('drawer').close();
@@ -31,6 +40,7 @@ export function go(view, params = {}) {
 function drawWho() {
   const who = document.querySelector('.who');
   who.innerHTML = `<span class="who-role">View as <b>${isManager() ? 'Vendor manager' : 'Requester'}</b></span>
+    ${isManager() ? '' : `<select id="me" aria-label="Which person you are">${REQUESTERS.map((n) => `<option ${n === actor().name ? 'selected' : ''}>${n}</option>`).join('')}</select>`}
     <button id="switch-role">${isManager() ? 'Log out' : 'Log in as manager'}</button>
     <button id="reset">Reset demo</button>`;
   const change = (role) => { setRole(role); drawWho(); go(document.body.dataset.view === 'meeting' ? 'ask' : document.body.dataset.view); };
@@ -44,6 +54,7 @@ function drawWho() {
     dialog.querySelector('#cancel').onclick = () => dialog.close();
     dialog.showModal();
   };
+  who.querySelector('#me')?.addEventListener('change', (e) => { setName(e.target.value); refresh(); });
   who.querySelector('#reset').onclick = () => {
     if (window.confirm('Delete your demo changes and bring back the sample data?')) reset();
   };
