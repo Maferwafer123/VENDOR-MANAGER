@@ -1,32 +1,31 @@
-import { esc, go } from '../app.js';
+import { go } from '../app.js';
+import { esc, icon, dropdown, segmented, wireControls } from '../ui.js';
 import { vendors, tickets, knowledge, today } from '../data.js';
 import { findAnswer, toPoints, nextTicketCode, URGENCIES, STATUSES } from '../logic.js';
 
 const TYPES = ['Outage', 'Integration', 'Reporting', 'Billing', 'Security / keys', 'Contract', 'Other'];
-const options = (items, selected) => items.map(([value, label]) =>
-  `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
+const pairs = (items) => items.map((x) => [x, x]);
 
-export function render(container, { report, question = '' } = {}) {
-  container.innerHTML = `<h1>Ask anything about our vendors</h1>
-    <form class="card" id="ask"><div class="row">
-      <input class="grow" id="q" placeholder="When does the Acme contract expire?" value="${esc(question)}">
-      <button class="primary">Ask</button></div>
-      <p class="muted">Try: ${knowledge.map((k) => `<button type="button" class="link try">${esc(k.question)}</button>`).join(' · ')}</p></form>
-    <div class="row card"><span class="grow">Something broken?</span><button id="report">Report an issue</button></div>
-    <div id="result"></div>`;
+export function render(container, { question = '' } = {}) {
+  container.innerHTML = `<div class="hero"><h1>Ask anything about our vendors</h1>
+      <p>Every answer comes with its source. No source, no answer.</p>
+      <form id="ask" class="askbar">${icon('search')}<input id="q" aria-label="Your question" placeholder="When does the Acme contract expire?" value="${esc(question)}"><button class="primary">Ask</button></form>
+      <div class="tries">${knowledge.map((k) => `<button type="button" class="try">${esc(k.question)}</button>`).join('')}</div></div>
+    <div id="result" aria-live="polite"></div>
+    <button class="report" id="report"><span class="report-icon">${icon('alert')}</span><span class="grow"><b>Report an issue</b><span class="muted">Something broken? Send it to the vendor.</span></span></button>`;
   const result = container.querySelector('#result');
   const input = container.querySelector('#q');
 
   const answer = () => {
-    if (!input.value.trim()) { result.innerHTML = ''; return; }
+    if (!input.value.trim()) return;
     const found = findAnswer(input.value, knowledge);
     if (found) {
-      result.innerHTML = `<section class="card"><p>${esc(found.answer)}</p>
-        <details><summary>Evidence: ${esc(found.source)}</summary><blockquote>${esc(found.excerpt)}</blockquote></details></section>`;
+      result.innerHTML = `<section class="panel answer"><p class="answer-text">${esc(found.answer)}</p>
+        <details><summary>${icon('doc')}${esc(found.source)}</summary><blockquote>${esc(found.excerpt)}</blockquote></details></section>`;
       return;
     }
-    result.innerHTML = `<section class="card"><p><b>We don't have accurate information on this.</b></p>
-      <div class="row"><button class="primary" id="escalate">Escalate</button><button id="meet">Request a meeting</button></div></section>`;
+    result.innerHTML = `<section class="panel answer"><p class="answer-text">We don't have accurate information on this.</p>
+      <div class="row"><button class="primary" id="escalate">Escalate</button><button class="secondary" id="meet">Request a meeting</button></div></section>`;
     result.querySelector('#escalate').onclick = () => escalate(result, input.value, false);
     result.querySelector('#meet').onclick = () => go('meeting', { topics: input.value });
   };
@@ -34,42 +33,48 @@ export function render(container, { report, question = '' } = {}) {
   container.querySelector('#ask').onsubmit = (e) => { e.preventDefault(); answer(); };
   container.querySelectorAll('.try').forEach((b) => { b.onclick = () => { input.value = b.textContent; answer(); }; });
   container.querySelector('#report').onclick = () => escalate(result, '', true);
-  if (report) escalate(result, '', true);
 }
 
 function escalate(result, text, isReport) {
-  result.innerHTML = `<form class="card"><h2>${isReport ? 'Report an issue' : 'Escalate your question'}</h2>
-    <label>Vendor</label><select id="vendor">${options(vendors.map((v) => [v.id, esc(v.name)]))}</select>
-    ${isReport ? '' : `<label>Who is this for?</label><select id="to">${options([['vendor', 'For the vendor'], ['about', 'About the vendor (goes to the vendor manager)']])}</select>`}
-    <label>Type</label><select id="type">${options(TYPES.map((t) => [t, t]), isReport ? 'Outage' : 'Other')}</select>
-    <label>Urgency</label><select id="urgency">${options(URGENCIES.map((u) => [u, u]), 'Medium')}</select>
-    <label>${isReport ? 'What is happening?' : 'Your question'}</label><textarea id="text">${esc(text)}</textarea>
+  result.innerHTML = `<form class="panel"><h2>${isReport ? 'Report an issue' : 'Escalate your question'}</h2>
+    <div class="fields">
+      ${dropdown('vendor', 'Vendor', vendors.map((v) => [v.id, v.name]), '', 'Choose a vendor')}
+      ${dropdown('type', 'Type', pairs(TYPES), isReport ? 'Outage' : 'Other')}
+      ${isReport ? '' : dropdown('to', 'Send to', [['vendor', 'The vendor'], ['about', 'Vendor manager (it is about the vendor)']], 'vendor')}
+    </div>
+    <p class="label">Urgency</p>${segmented('urgency', 'Urgency', pairs(URGENCIES), 'Medium')}
+    <label for="text">${isReport ? 'What is happening?' : 'Your question'}</label><textarea id="text">${esc(text)}</textarea>
     <p><button class="primary">Preview</button></p><div id="preview"></div></form>`;
   const form = result.querySelector('form');
   const preview = form.querySelector('#preview');
+  wireControls(form);
   form.oninput = (e) => { if (!preview.contains(e.target)) preview.innerHTML = ''; };
+  form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   form.onsubmit = (e) => {
     e.preventDefault();
-    const points = toPoints(form.querySelector('#text').value);
-    if (!points.length) { preview.innerHTML = '<p class="errors">Write at least one question or fact.</p>'; return; }
-    preview.innerHTML = `<h3>Is this what you mean? Edit any line.</h3>
-      <ol>${points.map((p) => `<li><input class="point" style="width:100%" value="${esc(p)}"></li>`).join('')}</ol>
-      <button type="button" class="primary" id="send">Approve and send</button>`;
+    const value = (id) => form.querySelector(`#${id}`)?.value;
+    const vendor = vendors.find((v) => v.id === value('vendor'));
+    const points = toPoints(value('text'));
+    const errors = [!vendor && 'Choose a vendor.', !points.length && 'Write at least one question or fact.'].filter(Boolean);
+    if (errors.length) { preview.innerHTML = `<p class="errors">${errors.join(' ')}</p>`; return; }
+    preview.innerHTML = `<div class="reveal"><h3>Is this what you mean? Edit any line.</h3>
+      <ol class="draft">${points.map((p, i) => `<li><input class="point" aria-label="Point ${i + 1}" value="${esc(p)}"></li>`).join('')}</ol>
+      <button type="button" class="primary" id="send">${icon('send')}Approve and send</button></div>`;
     preview.querySelector('#send').onclick = () => {
       const lines = [...preview.querySelectorAll('.point')].map((i) => i.value.trim()).filter(Boolean);
       if (!lines.length) return;
-      const vendor = vendors.find((v) => v.id === form.querySelector('#vendor').value);
-      const about = form.querySelector('#to')?.value === 'about';
+      const about = value('to') === 'about';
       const code = nextTicketCode(vendor, tickets);
       tickets.push({
-        code, vendorId: vendor.id, title: lines[0], type: form.querySelector('#type').value,
-        urgency: form.querySelector('#urgency').value, status: STATUSES[about ? 1 : 0], requester: 'You (demo)',
+        code, vendorId: vendor.id, title: lines[0], type: value('type'),
+        urgency: value('urgency'), status: STATUSES[about ? 1 : 0], requester: 'You (demo)',
         createdAt: today, waitingSince: today, resolvedAt: null, responseHours: null,
         points: lines.map((line) => ({ text: line, state: 'pending' })),
       });
-      result.innerHTML = `<section class="card"><p><b>Case ${code} created.</b> ${about ? 'It goes to the vendor manager.' : `It goes to ${esc(vendor.name)}, copying the vendor manager.`}</p>
-        <p class="muted">Demo only: no email was sent.</p><button id="see">See case</button></section>`;
-      result.querySelector('#see').onclick = () => go('cases', { code });
+      result.innerHTML = `<section class="panel done-card"><span class="done-tick">${icon('check')}</span>
+        <h2>Ticket ${code} created</h2><p>${about ? 'It goes to the vendor manager.' : `It goes to ${esc(vendor.name)}, copying the vendor manager.`}</p>
+        <p class="muted">Demo only: no email was sent.</p><button class="secondary" id="see">See ticket</button></section>`;
+      result.querySelector('#see').onclick = () => go('tickets', { code, view: 'board' });
     };
   };
 }

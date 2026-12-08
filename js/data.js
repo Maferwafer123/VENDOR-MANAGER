@@ -28,18 +28,19 @@ export const vendors = [
     documents: ['NDA', 'Master Services Agreement'], guides: ['API quickstart'] },
 ];
 
-const ticket = (code, vendorId, title, type, urgency, status, requester, age, waiting, resolved, hours, states) => ({
+const ticket = (code, vendorId, title, type, urgency, status, requester, age, waiting, resolved, hours, states, more = []) => ({
   code, vendorId, title, type, urgency, status, requester,
   createdAt: shift(-age), waitingSince: shift(-waiting),
   resolvedAt: resolved === null ? null : shift(-resolved), responseHours: hours,
-  points: states.map((state, i) => ({ text: i === 0 ? title : `Follow-up question ${i}`, state })),
+  points: states.map((state, i) => ({ text: i === 0 ? title : more[i - 1], state })),
 });
 const [V, M, R, DONE] = ['Pending vendor response', 'Pending vendor manager review', 'Pending requester review', 'Resolved'];
 
 export const tickets = [
   ticket('ACM-0017', 'acm', 'CSV export is not available', 'Reporting', 'Low', V, 'Laura (Operations)', 34, 30, null, null, ['pending']),
-  ticket('ACM-0042', 'acm', 'Card payments are failing', 'Outage', 'Critical', V, 'Laura (Operations)', 6, 5, null, 52, ['answered', 'partial', 'pending']),
-  ticket('ACM-0051', 'acm', 'When is the next key rotation?', 'Security / keys', 'Medium', M, 'Diego (Engineering)', 3, 1, null, 20, ['answered', 'partial']),
+  ticket('ACM-0042', 'acm', 'Card payments are failing', 'Outage', 'Critical', V, 'Laura (Operations)', 6, 5, null, 52, ['answered', 'partial', 'pending'],
+    ['What is the root cause?', 'When will it be fully fixed?']),
+  ticket('ACM-0051', 'acm', 'When is the next key rotation?', 'Security / keys', 'Medium', M, 'Diego (Engineering)', 3, 1, null, 20, ['answered', 'partial'], ['Will the old keys keep working during the change?']),
   ticket('ACM-0029', 'acm', 'Invoice includes an unknown fee', 'Billing', 'Medium', R, 'Carlos (Finance)', 12, 6, null, 40, ['answered']),
   ticket('ACM-0008', 'acm', 'Webhook retries are duplicated', 'Integration', 'Medium', DONE, 'Diego (Engineering)', 70, 60, 58, 30, ['answered']),
   ticket('BET-0012', 'bet', 'Signed copy not received', 'Other', 'Low', DONE, 'Ana (Legal)', 5, 3, 2, 9, ['answered']),

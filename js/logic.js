@@ -109,3 +109,15 @@ export function validateMeetingRequest(form, today) {
   if (today && slots.some((s) => s.date <= today)) errors.push('All slots must be on a future date.');
   return errors;
 }
+
+const DATE_KINDS = [['Notice deadline', (v) => v.noticeBy], ['Renewal', (v) => v.renewal], ['Key rotation', (v) => v.keys.next]];
+
+export function upcomingDates(vendors, today, days = 60) {
+  return vendors
+    .flatMap((v) => DATE_KINDS.map(([kind, pick]) => ({
+      vendorId: v.id, name: v.name, kind, date: pick(v),
+      daysLeft: Math.round((toDate(pick(v)) - toDate(today)) / DAY),
+    })))
+    .filter((d) => d.daysLeft >= 0 && d.daysLeft <= days)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+}

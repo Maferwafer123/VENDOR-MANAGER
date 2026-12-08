@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {periodRange, pendingTickets, resolvedTickets, daysWaiting, vendorSummary,
-  findAnswer, toPoints, nextTicketCode, validateMeetingRequest} from '../js/logic.js';
+  findAnswer, toPoints, nextTicketCode, validateMeetingRequest, upcomingDates} from '../js/logic.js';
 
 const t = (o) => ({vendorId:'acm', urgency:'Low', status:'Pending vendor response',
   createdAt:'2026-11-01', waitingSince:'2026-11-08', resolvedAt:null, responseHours:null, ...o});
@@ -51,4 +51,11 @@ test('a longer word is not the keyword', () => {
   const fees = [{keywords:['acme','fee'], answer:'f'}];
   assert.equal(findAnswer('Acme feedback?', fees), null);
   assert.equal(findAnswer('What are the Acme fees?', fees).answer, 'f');
+});
+
+test('upcoming dates: only within the window, soonest first', () => {
+  const v = [{id:'a', name:'A', noticeBy:'2026-12-20', renewal:'2027-06-01', keys:{next:'2026-12-08'}},
+    {id:'b', name:'B', noticeBy:'2026-12-01', renewal:'2027-01-07', keys:{next:'2027-12-01'}}];
+  assert.deepEqual(upcomingDates(v, '2026-12-08', 30).map((d) => [d.vendorId, d.kind, d.daysLeft]),
+    [['a','Key rotation',0], ['a','Notice deadline',12], ['b','Renewal',30]]);
 });

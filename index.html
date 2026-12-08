@@ -4,19 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vendor Manager</title>
+  <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="banner">Demo with fictional data</div>
-  <header>
-    <strong>Vendor Manager</strong>
-    <nav>
-      <button data-view="ask">Ask</button>
-      <button data-view="vendors">Vendors</button>
-      <button data-view="cases">Cases</button>
-    </nav>
-  </header>
+  <aside class="side">
+    <button class="brand" data-view="home" aria-label="Vendor Manager, home">
+      <img src="assets/logo.svg" alt="" width="36" height="36">
+      <span>vendor<b>manager</b></span>
+    </button>
+    <nav aria-label="Main"></nav>
+    <p class="demo">Demo with fictional data</p>
+  </aside>
   <main id="app"></main>
+  <dialog id="drawer" aria-label="Ticket detail"></dialog>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

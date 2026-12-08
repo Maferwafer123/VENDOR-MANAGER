@@ -1,24 +1,30 @@
+import { icon } from './ui.js';
+import * as home from './views/home.js';
 import * as ask from './views/ask.js';
 import * as vendorsView from './views/vendors.js';
-import * as cases from './views/cases.js';
+import * as ticketsView from './views/tickets.js';
 import * as meeting from './views/meeting.js';
 
-export function esc(text) {
-  return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-}
-
-const views = { ask, vendors: vendorsView, cases, meeting };
+const views = { home, ask, vendors: vendorsView, tickets: ticketsView, meeting };
+const nav = document.querySelector('nav');
+nav.innerHTML = [['home', 'Home'], ['ask', 'Ask'], ['vendors', 'Vendors'], ['tickets', 'Tickets']]
+  .map(([view, label]) => `<button data-view="${view}">${icon(view)}<span>${label}</span></button>`).join('');
 
 export function go(view, params = {}) {
   const container = document.getElementById('app');
+  const changed = document.body.dataset.view !== view;
+  document.getElementById('drawer').close();
   container.innerHTML = '';
   // Entrance motion only when the screen changes, not on every filter change.
-  container.classList.toggle('enter', document.body.dataset.view !== view);
+  container.classList.toggle('enter', changed);
   document.body.dataset.view = view;
-  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  nav.querySelectorAll('button').forEach((b) => {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   views[view].render(container, params);
-  window.scrollTo(0, 0);
+  if (changed) window.scrollTo(0, 0);
 }
 
-document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => go(b.dataset.view); });
-go('ask');
+document.querySelectorAll('.side [data-view]').forEach((b) => { b.onclick = () => go(b.dataset.view); });
+go('home');
